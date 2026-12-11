@@ -55,6 +55,13 @@ export function createAppRouter(queryClient: QueryClient): Router {
         meta: { titleKey: 'pages.twoFactorSetup.title', requiresAuth: true },
       },
       {
+        // The same page for adults and parents, who may turn two-step sign-in on (children are refused by the API).
+        path: '/account/security',
+        name: 'security',
+        component: () => import('@/pages/TwoFactorSetupPage.vue'),
+        meta: { titleKey: 'pages.twoFactorSetup.title', requiresAuth: true },
+      },
+      {
         path: '/dashboard',
         name: 'dashboard',
         component: () => import('@/pages/DashboardPage.vue'),

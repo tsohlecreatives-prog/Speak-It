@@ -40,7 +40,9 @@ const current = computed(() =>
   (enrolments.data.value ?? []).filter((e) => e.courseId === props.courseId && e.status !== 'Ended'),
 )
 /** Learners on the account who could still start this course. */
-const available = computed(() => learners.value.filter((l) => !current.value.some((e) => e.learnerId === l.id)))
+const available = computed(() =>
+  learners.value.filter((l) => !current.value.some((e) => e.learnerId === l.id)),
+)
 const learnerOptions = computed<RadioOption<string>[]>(() =>
   available.value.map((l) => ({ value: l.id, label: l.displayName })),
 )
@@ -114,7 +116,9 @@ async function begin(learnerId: string): Promise<void> {
           <div class="flex flex-col gap-3">
             <p class="flex flex-wrap items-center gap-2 text-sm">
               <BaseBadge tone="primary">{{ t('pages.catalogue.level', { level: course.level }) }}</BaseBadge>
-              <span class="text-muted">{{ t(`pages.admin.tracks.${course.trackCode}`, course.trackCode) }}</span>
+              <span class="text-muted">{{
+                t(`pages.admin.tracks.${course.trackCode}`, course.trackCode)
+              }}</span>
             </p>
             <h1 class="text-3xl font-semibold text-text">{{ course.title }}</h1>
             <p class="max-w-2xl text-lg text-muted">{{ course.summary }}</p>
@@ -170,7 +174,9 @@ async function begin(learnerId: string): Promise<void> {
             <li v-for="item in module.items" :key="item.id" class="flex flex-wrap items-center gap-2 py-2">
               <BaseBadge>{{ t(`pages.admin.itemTypes.${item.type}`) }}</BaseBadge>
               <span class="me-auto">{{ item.title }}</span>
-              <BaseBadge v-if="item.isFreePreview" tone="success">{{ t('pages.course.freePreview') }}</BaseBadge>
+              <BaseBadge v-if="item.isFreePreview" tone="success">{{
+                t('pages.course.freePreview')
+              }}</BaseBadge>
               <span class="text-sm text-muted">
                 {{ t('pages.admin.builder.minutes', Number(item.estimatedMinutes)) }}
               </span>

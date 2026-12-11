@@ -1,0 +1,45 @@
+# Fly.io demo deployment (not the planned production hosting, which is Azure; see docs/adr/0016).
+# Secrets are set with `fly secrets set`, never here: ConnectionStrings__Database and the email settings.
+
+app = "speak-it"
+# Johannesburg: closest to South African learners.
+primary_region = "jnb"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  # Demo: the demo users and courses seed (they never do in Production), and the local video host is allowed
+  # (uploads are lost on redeploy; ADR 0016). Staging and Production keep the strict rules.
+  ASPNETCORE_ENVIRONMENT = "Demo"
+  Database__MigrateOnStartup = "true"
+  Database__SeedDevelopmentData = "true"
+  # Links in emails point here. Change it if a custom domain is added.
+  Email__AppBaseUrl = "https://speak-it.fly.dev"
+  # Brevo over SMTP (STARTTLS on 587), sending as a single verified sender address until there is a domain.
+  # The SMTP key is the secret Email__SmtpPassword; the login below is not secret.
+  Email__SmtpHost = "smtp-relay.brevo.com"
+  Email__SmtpPort = "587"
+  Email__EnableSsl = "true"
+  Email__SmtpUsername = "c7c76c001@smtp-brevo.com"
+  Email__FromAddress = "tsohlecreatives@gmail.com"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Always on, one machine: Hangfire runs the trial timers and the outbox worker in this process, and the cookie
+  # encryption keys live on this machine. Stopping it or adding a second machine would break both.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health/live"
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "30s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

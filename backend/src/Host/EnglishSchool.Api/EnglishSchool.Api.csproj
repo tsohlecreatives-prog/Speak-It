@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\Modules\Catalogue\EnglishSchool.Modules.Catalogue\EnglishSchool.Modules.Catalogue.csproj" />
     <ProjectReference Include="..\..\Modules\Media\EnglishSchool.Modules.Media\EnglishSchool.Modules.Media.csproj" />
     <ProjectReference Include="..\..\Modules\Enrolment\EnglishSchool.Modules.Enrolment\EnglishSchool.Modules.Enrolment.csproj" />
+    <ProjectReference Include="..\..\Modules\Learning\EnglishSchool.Modules.Learning\EnglishSchool.Modules.Learning.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\EnglishSchool.Modules.Identity\EnglishSchool.Modules.Identity.csproj" />
     <ProjectReference Include="..\..\Modules\Notifications\EnglishSchool.Modules.Notifications\EnglishSchool.Modules.Notifications.csproj" />
   </ItemGroup>

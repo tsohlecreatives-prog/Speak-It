@@ -25,7 +25,20 @@ the first admin comes from a one-off command (`dotnet run -- seed-admin <email>`
   Wrong codes count towards the same **lockout** as wrong passwords (5 failures → 15 minutes).
 - Staff endpoints use policies (`AuthPolicies.Admin`, …) that need **both the role and the `amr=mfa` claim** that
   Identity adds after a second-factor sign-in. A staff session from before two-factor was set up can't call them.
-- Two-factor is optional for account holders later; children never use it (they have PINs, ADR 0007).
+- Two-factor is optional for account holders; children never use it (they have PINs, ADR 0007).
+
+## Update 2026-12-10: optional for adults and parents
+
+- Account holders (adults and guardians) may turn on the same authenticator-app sign-in (Google Authenticator or any
+  TOTP app) from the account menu → Sign-in security (`/account/security`). The set-up endpoints now allow any
+  signed-in staff member or account holder; children get 403.
+- `POST /api/v1/auth/two-factor/disable` turns it off. It needs a current code or a recovery code, so a borrowed
+  session can't switch it off. It resets the authenticator key and clears the recovery codes, and keeps the current
+  session signed in. Staff get 403: for them two-factor stays mandatory.
+- Audit actions are now `user.two_factor_enabled`, `user.two_factor_disabled` and `user.recovery_codes_renewed`, with
+  the user kind in the details (they were `staff.*`).
+- Guardians cannot turn it on for their children. A "two-factor was turned off" email follows once demo email is
+  reliable.
 
 ## Consequences
 

@@ -10,11 +10,11 @@ public static class TestCatalogue
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     /// <summary>
-    /// Creates a course with one open reading (and, if asked, a second reading that opens after 7 days), submits and
-    /// publishes it.
+    /// Creates a course with one open reading (and, if asked, a second reading that opens after 7 days, and/or a
+    /// reading that opens after the previous item is completed), submits and publishes it.
     /// </summary>
     public static async Task<(Guid CourseId, Guid VersionId)> PublishedCourseAsync(
-        ApiClient admin, string title = "Everyday English", bool withLockedItem = false)
+        ApiClient admin, string title = "Everyday English", bool withLockedItem = false, bool withAfterPreviousItem = false)
     {
         var (courseId, draft) = await DraftCourseAsync(admin, title);
         var v = await GetAsync(admin, draft);
@@ -33,6 +33,16 @@ public static class TestCatalogue
                 type = "Reading", title = "Later", isGraded = false, isFreePreview = false, estimatedMinutes = 5,
                 dueOffsetDays = (int?)10, unlockRule = new { kind = "AfterDays", days = (int?)7 }, mediaId = (Guid?)null,
                 bodyMarkdown = "Later text",
+            }, v);
+        }
+
+        if (withAfterPreviousItem)
+        {
+            v = await OkAsync(admin, HttpMethod.Post, $"{Version(draft)}/modules/{moduleId}/items", new
+            {
+                type = "Reading", title = "Next", isGraded = false, isFreePreview = false, estimatedMinutes = 5,
+                dueOffsetDays = (int?)null, unlockRule = new { kind = "AfterPrevious", days = (int?)null }, mediaId = (Guid?)null,
+                bodyMarkdown = "Next text",
             }, v);
         }
 

@@ -31,7 +31,10 @@ const enrolments = computed(() =>
           {{ isGuardian ? t('pages.myLearning.introGuardian') : t('pages.myLearning.intro') }}
         </p>
       </div>
-      <RouterLink :to="{ name: 'catalogue' }" class="inline-flex min-h-11 items-center text-primary underline">
+      <RouterLink
+        :to="{ name: 'catalogue' }"
+        class="inline-flex min-h-11 items-center text-primary underline"
+      >
         {{ t('pages.myLearning.browse') }}
       </RouterLink>
     </header>
@@ -40,7 +43,11 @@ const enrolments = computed(() =>
     <div v-else-if="!query.data.value" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <SkeletonBlock v-for="n in 2" :key="n" class="h-48" />
     </div>
-    <EmptyState v-else-if="enrolments.length === 0" :title="t('pages.myLearning.emptyTitle')" :body="t('pages.myLearning.emptyBody')">
+    <EmptyState
+      v-else-if="enrolments.length === 0"
+      :title="t('pages.myLearning.emptyTitle')"
+      :body="t('pages.myLearning.emptyBody')"
+    >
       <RouterLink
         :to="{ name: 'catalogue' }"
         class="inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-semibold text-on-primary hover:bg-primary-hover"

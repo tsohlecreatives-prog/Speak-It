@@ -7,7 +7,7 @@ import { RouterLink } from 'vue-router'
 import { useEnrolmentOutline, type Enrolment } from '@/api/learning'
 import ProgressRing from '@/components/ui/ProgressRing.vue'
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue'
-import { useDemoProgress } from '@/composables/useDemoProgress'
+import { useProgress } from '@/composables/useProgress'
 
 import { nextLesson } from './learner'
 
@@ -15,7 +15,7 @@ const props = defineProps<{ enrolment: Enrolment; learnerName?: string }>()
 
 const { t } = useI18n()
 const outline = useEnrolmentOutline(() => props.enrolment.id)
-const progress = useDemoProgress(() => props.enrolment.id)
+const progress = useProgress(() => props.enrolment.id)
 
 const modules = computed(() => outline.data.value?.modules ?? [])
 const total = computed(() => modules.value.reduce((n, m) => n + m.items.length, 0))
@@ -37,10 +37,17 @@ const finished = computed(() => total.value > 0 && done.value === total.value)
     />
     <SkeletonBlock v-if="!outline.data.value" class="h-32" />
     <div v-else class="relative flex flex-col gap-6 sm:flex-row sm:items-center">
-      <ProgressRing :value="percent" :label="t('pages.dashboard.continue.progress')" :size="96" class="shrink-0" />
+      <ProgressRing
+        :value="percent"
+        :label="t('pages.dashboard.continue.progress')"
+        :size="96"
+        class="shrink-0"
+      />
       <div class="flex min-w-0 flex-1 flex-col gap-1">
         <h2 id="continue-heading" class="text-sm font-semibold tracking-wide text-primary uppercase">
-          {{ finished ? t('pages.dashboard.continue.finishedHeading') : t('pages.dashboard.continue.heading') }}
+          {{
+            finished ? t('pages.dashboard.continue.finishedHeading') : t('pages.dashboard.continue.heading')
+          }}
         </h2>
         <p v-if="learnerName" class="text-sm text-muted">
           {{ t('pages.myLearning.forLearner', { name: learnerName }) }}

@@ -42,4 +42,3 @@ const { t } = useI18n()
     </div>
   </article>
 </template>
-

@@ -11,7 +11,6 @@ import { RouterLink } from 'vue-router'
 import { daysLeft, useEnrolments, usePublishedCourses } from '@/api/learning'
 import { useSession } from '@/api/session'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
-import { demoDoneCount } from '@/composables/useDemoProgress'
 import ContinueCard from '@/pages/learn/ContinueCard.vue'
 import EnrolmentCard from '@/pages/learn/EnrolmentCard.vue'
 import { trackFill } from '@/pages/learn/learner'
@@ -45,7 +44,7 @@ const greeting = computed(() => {
   return t(`pages.dashboard.greeting.${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}`)
 })
 
-const lessonsDone = computed(() => active.value.reduce((n, e) => n + demoDoneCount(e.id), 0))
+const lessonsDone = computed(() => active.value.reduce((n, e) => n + Number(e.lessonsDone), 0))
 /** The soonest trial end among open trials, or null when there are none. */
 const trialDays = computed(() => {
   const days = active.value.filter((e) => e.trialEndsAt).map((e) => daysLeft(e.trialEndsAt))

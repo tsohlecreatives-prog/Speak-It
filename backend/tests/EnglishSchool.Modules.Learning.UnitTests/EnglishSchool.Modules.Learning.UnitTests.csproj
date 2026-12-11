@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Learning\EnglishSchool.Modules.Learning\EnglishSchool.Modules.Learning.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -201,7 +201,8 @@ public sealed class MediaEnvironmentCheckTests
     [Theory]
     [InlineData("Development")]
     [InlineData("Testing")]
-    public void The_local_host_is_allowed_for_development_and_tests(string environment) =>
+    [InlineData("Demo")]
+    public void The_local_host_is_allowed_for_development_tests_and_the_demo(string environment) =>
         new MediaEnvironmentCheck(new Env(environment)).Validate(null, new MediaOptions()).Succeeded.ShouldBeTrue();
 
     [Theory]

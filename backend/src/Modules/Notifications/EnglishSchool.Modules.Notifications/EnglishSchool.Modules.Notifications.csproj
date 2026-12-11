@@ -9,6 +9,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="EnglishSchool.IntegrationTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\EnglishSchool.Modules.Notifications.Contracts\EnglishSchool.Modules.Notifications.Contracts.csproj" />
     <ProjectReference Include="..\..\Enrolment\EnglishSchool.Modules.Enrolment.Contracts\EnglishSchool.Modules.Enrolment.Contracts.csproj" />
     <ProjectReference Include="..\..\Catalogue\EnglishSchool.Modules.Catalogue.Contracts\EnglishSchool.Modules.Catalogue.Contracts.csproj" />

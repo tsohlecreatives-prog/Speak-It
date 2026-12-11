@@ -81,6 +81,15 @@ async function signOut(): Promise<void> {
       />
     </label>
 
+    <RouterLink
+      v-if="me.user.kind !== 'Child'"
+      :to="{ name: me.user.kind === 'Staff' ? 'two-factor-setup' : 'security' }"
+      class="flex min-h-11 items-center rounded-md px-1 font-medium text-primary underline-offset-4 hover:underline"
+      @click="emit('done')"
+    >
+      {{ t('app.security') }}
+    </RouterLink>
+
     <button
       type="button"
       class="min-h-11 rounded-md border border-border px-4 font-semibold text-text transition-colors hover:border-danger hover:text-danger"

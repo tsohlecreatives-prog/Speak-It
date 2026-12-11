@@ -7,13 +7,13 @@ import { RouterLink } from 'vue-router'
 import { daysLeft, useEnrolmentOutline, type Enrolment } from '@/api/learning'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import ProgressBar from '@/components/ui/ProgressBar.vue'
-import { useDemoProgress } from '@/composables/useDemoProgress'
+import { useProgress } from '@/composables/useProgress'
 
 const props = defineProps<{ enrolment: Enrolment; learnerName?: string }>()
 
 const { t } = useI18n()
 const outline = useEnrolmentOutline(() => props.enrolment.id)
-const progress = useDemoProgress(() => props.enrolment.id)
+const progress = useProgress(() => props.enrolment.id)
 
 const itemIds = computed(() => (outline.data.value?.modules ?? []).flatMap((m) => m.items.map((i) => i.id)))
 const done = computed(() => progress.count(itemIds.value))
@@ -58,7 +58,13 @@ const ended = computed(() => !props.enrolment.hasAccess)
           : 'bg-primary text-on-primary hover:bg-primary-hover hover:shadow-glow-primary'
       "
     >
-      {{ ended ? t('pages.myLearning.review') : done > 0 ? t('pages.myLearning.continue') : t('pages.myLearning.start') }}
+      {{
+        ended
+          ? t('pages.myLearning.review')
+          : done > 0
+            ? t('pages.myLearning.continue')
+            : t('pages.myLearning.start')
+      }}
     </RouterLink>
   </article>
 </template>

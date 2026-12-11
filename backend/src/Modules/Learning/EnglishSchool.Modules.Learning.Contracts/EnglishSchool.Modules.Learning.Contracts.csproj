@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Public surface of the Learning module: progress lookups and the integration events it publishes.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\EnglishSchool.SharedKernel\EnglishSchool.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

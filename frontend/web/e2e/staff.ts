@@ -8,7 +8,7 @@ const PASSWORD = 'Dev-password-2026'
 const STAFF_AUTHENTICATOR_KEY = 'DEVSTAFFTWOFACTORKEYDEVSTAFFTWOF'
 
 /** The current RFC 6238 code (SHA-1, 6 digits, 30 seconds) for a base32 key, as an authenticator app shows it. */
-function totp(base32: string, now = Date.now()): string {
+export function totp(base32: string, now = Date.now()): string {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
   let bits = ''
   for (const char of base32.replace(/=+$/, '')) bits += alphabet.indexOf(char).toString(2).padStart(5, '0')

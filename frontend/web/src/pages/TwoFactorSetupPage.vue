@@ -1,7 +1,9 @@
 <script setup lang="ts">
 /**
- * Staff turn on two-factor sign-in: scan the QR code (or type the key), confirm with a code, then save the
- * recovery codes, which are shown once.
+ * Two-step sign-in with an authenticator app (Google Authenticator or any TOTP app).
+ * Staff must turn it on (ADR 0011); adults and parents may (account page → Sign-in security). Children never see it.
+ * Off: scan the QR code (or type the key), confirm with a code, then save the recovery codes, which are shown once.
+ * On: count of recovery codes left, new codes, and (not for staff) turn it off with a code or a recovery code.
  */
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toDataURL } from 'qrcode'
@@ -9,7 +11,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { api } from '@/api'
-import { invalidateSession } from '@/api/session'
+import { invalidateSession, useSession } from '@/api/session'
 import FormAlert from '@/components/FormAlert.vue'
 import FormField from '@/components/FormField.vue'
 import SubmitButton from '@/components/SubmitButton.vue'
@@ -22,11 +24,17 @@ import { useForm } from '@/composables/useForm'
 
 const router = useRouter()
 const queryClient = useQueryClient()
+const session = useSession()
 const form = useForm()
+const offForm = useForm()
 const code = ref('')
+const offCode = ref('')
 const recoveryCodes = ref<string[]>([])
 const saved = ref(false)
 const qr = ref('')
+const turnedOff = ref(false)
+
+const isStaff = computed(() => session.data.value?.user.kind === 'Staff')
 
 const status = useQuery({
   queryKey: ['two-factor'],
@@ -55,8 +63,39 @@ async function enable(): Promise<void> {
     return result
   })
   if (ok) {
+    turnedOff.value = false
     recoveryCodes.value = codes
+    code.value = ''
     await invalidateSession(queryClient)
+    await status.refetch()
+  }
+}
+
+async function renewCodes(): Promise<void> {
+  let codes: string[] = []
+  const ok = await offForm.run(async () => {
+    const result = await api.client.POST('/api/v1/auth/two-factor/recovery-codes')
+    codes = result.data?.recoveryCodes ?? []
+    return result
+  })
+  if (ok) {
+    saved.value = false
+    recoveryCodes.value = codes
+    await status.refetch()
+  }
+}
+
+/** Authenticator codes are digits; recovery codes contain letters or a dash. */
+async function disable(): Promise<void> {
+  const value = offCode.value.trim()
+  const recovery = /[^\d\s]/.test(value)
+  const body = { code: recovery ? null : value, recoveryCode: recovery ? value : null }
+  const ok = await offForm.run(() => api.client.POST('/api/v1/auth/two-factor/disable', { body }))
+  if (ok) {
+    offCode.value = ''
+    turnedOff.value = true
+    await invalidateSession(queryClient)
+    await status.refetch()
   }
 }
 
@@ -70,7 +109,11 @@ function download(): void {
 }
 
 async function finish(): Promise<void> {
-  await router.push({ name: 'dashboard' })
+  if (isStaff.value) {
+    await router.push({ name: 'dashboard' })
+    return
+  }
+  recoveryCodes.value = []
 }
 </script>
 
@@ -98,13 +141,51 @@ async function finish(): Promise<void> {
       <BaseButton :disabled="!saved" @click="finish">{{ $t('pages.twoFactorSetup.continue') }}</BaseButton>
     </BaseCard>
 
-    <BaseCard v-else-if="status.data.value?.enabled" class="flex flex-col gap-3">
+    <BaseCard v-else-if="status.data.value?.enabled" class="flex flex-col gap-5">
       <FormAlert tone="success">{{ $t('pages.twoFactorSetup.alreadyOn') }}</FormAlert>
-      <BaseButton class="self-start" @click="finish">{{ $t('pages.twoFactorSetup.continue') }}</BaseButton>
+      <FormAlert v-if="offForm.formError()">{{ offForm.formError() }}</FormAlert>
+      <p>{{ $t('pages.twoFactorSetup.codesLeft', { count: status.data.value.recoveryCodesLeft }) }}</p>
+      <BaseButton variant="secondary" class="self-start" @click="renewCodes">{{
+        $t('pages.twoFactorSetup.newCodes')
+      }}</BaseButton>
+
+      <p v-if="isStaff" class="text-sm text-muted">{{ $t('pages.twoFactorSetup.staffKeep') }}</p>
+      <form
+        v-else
+        class="flex flex-col gap-4 border-t border-border pt-5"
+        novalidate
+        @submit.prevent="disable"
+      >
+        <h2 class="text-lg font-semibold">{{ $t('pages.twoFactorSetup.offTitle') }}</h2>
+        <p class="text-muted">{{ $t('pages.twoFactorSetup.offBody') }}</p>
+        <FormField
+          id="off-code"
+          v-model="offCode"
+          :label="$t('pages.twoFactorSetup.offCode')"
+          autocomplete="one-time-code"
+          :maxlength="20"
+          required
+          :errors="[...offForm.fieldErrors('code'), ...offForm.fieldErrors('recoveryCode')]"
+        />
+        <BaseButton
+          type="submit"
+          variant="danger"
+          class="self-start"
+          :loading="offForm.pending.value"
+          :loading-label="$t('pages.twoFactorSetup.submitting')"
+          >{{ $t('pages.twoFactorSetup.offSubmit') }}</BaseButton
+        >
+      </form>
+      <BaseButton v-if="isStaff" class="self-start" @click="finish">{{
+        $t('pages.twoFactorSetup.continue')
+      }}</BaseButton>
     </BaseCard>
 
     <BaseCard v-else class="flex flex-col gap-5">
-      <p class="text-muted">{{ $t('pages.twoFactorSetup.intro') }}</p>
+      <FormAlert v-if="turnedOff" tone="success">{{ $t('pages.twoFactorSetup.turnedOff') }}</FormAlert>
+      <p class="text-muted">
+        {{ isStaff ? $t('pages.twoFactorSetup.intro') : $t('pages.twoFactorSetup.introOptional') }}
+      </p>
       <ol class="flex list-decimal flex-col gap-4 ps-5">
         <li>
           <p>{{ $t('pages.twoFactorSetup.step1') }}</p>

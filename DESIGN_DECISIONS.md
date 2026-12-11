@@ -168,3 +168,11 @@ it needs care around drawers that return focus to their opener.
   column has the children panel (guardians), up to three recommended courses (own track first) and a daily tip.
 - **Staff** get the hero with their short message and the "Manage courses" button.
 - Tips are a fixed list of five in the locale; a unit test keeps the count in step with the page.
+
+## Two-step sign-in for adults and parents (2026-12-10)
+
+- The staff set-up page is reused for everyone at `/account/security`, reached from the account menu ("Sign-in
+  security"; staff go to their own set-up page). Children don't get the link.
+- When it is on the page shows recovery codes left, "Make new recovery codes", and (not for staff) "Turn off" with
+  one field that takes either the app code or a recovery code. The turn-off button is the danger variant.
+- Wording says "two-step sign-in" and names Google Authenticator first, since that is the app most people know.

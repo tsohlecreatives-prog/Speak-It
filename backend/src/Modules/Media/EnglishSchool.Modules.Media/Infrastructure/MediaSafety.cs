@@ -7,12 +7,13 @@ using Microsoft.Extensions.Options;
 namespace EnglishSchool.Modules.Media.Infrastructure;
 
 /// <summary>
-/// Refuses to start with the local fake video host outside Development and Testing: in any real environment uploads
-/// would land on the container's disk and vanish on the next deploy (ADR 0014).
+/// Refuses to start with the local fake video host outside Development, Testing and Demo: in any real environment
+/// uploads would land on the container's disk and vanish on the next deploy (ADR 0014). Demo is the throwaway client
+/// demo deployment (ADR 0016), where losing uploads on redeploy is accepted. Staging and Production stay strict.
 /// </summary>
 internal sealed class MediaEnvironmentCheck(IHostEnvironment environment) : IValidateOptions<MediaOptions>
 {
-    internal static readonly string[] LocalAllowedIn = [Environments.Development, "Testing"];
+    internal static readonly string[] LocalAllowedIn = [Environments.Development, "Testing", "Demo"];
 
     public ValidateOptionsResult Validate(string? name, MediaOptions options) =>
         options.UsesBunny || LocalAllowedIn.Contains(environment.EnvironmentName, StringComparer.OrdinalIgnoreCase)

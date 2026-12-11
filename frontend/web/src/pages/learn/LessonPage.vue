@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Learning a course: the outline beside the current lesson. Enrolment decides what is open (D4); locked lessons
- * say why and when they open. Readings are server-rendered and sanitised. Video playback (step 4) and real progress
- * (step 3) are placeholders for now: "Mark as done" is remembered in this browser only.
+ * say why and when they open. Readings are server-rendered and sanitised. Progress is saved on the server; completing
+ * a lesson can unlock the next one. Video playback (step 4) is still a placeholder.
  */
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -17,10 +17,11 @@ import BaseDialog from '@/components/ui/BaseDialog.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import ProgressBar from '@/components/ui/ProgressBar.vue'
 import SkeletonBlock from '@/components/ui/SkeletonBlock.vue'
-import { useDemoProgress } from '@/composables/useDemoProgress'
+import { useProgress } from '@/composables/useProgress'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 
 import CompletionCelebration from './CompletionCelebration.vue'
+import LessonNotes from './LessonNotes.vue'
 import LessonOutline from './LessonOutline.vue'
 
 const props = defineProps<{ enrolmentId: string; itemId?: string }>()
@@ -28,7 +29,7 @@ const props = defineProps<{ enrolmentId: string; itemId?: string }>()
 const { t, locale } = useI18n()
 const router = useRouter()
 const query = useEnrolmentOutline(() => props.enrolmentId)
-const progress = useDemoProgress(() => props.enrolmentId)
+const progress = useProgress(() => props.enrolmentId)
 
 const outline = computed(() => query.data.value)
 const enrolment = computed(() => outline.value?.enrolment)
@@ -81,10 +82,21 @@ const wide = useMediaQuery('(min-width: 64rem)')
 
 const celebrate = ref<'lesson' | 'course' | null>(null)
 
+const saving = ref(false)
+const saveFailed = ref(false)
+
 async function markDone(): Promise<void> {
-  if (!current.value) return
-  progress.markDone(current.value.id)
-  celebrate.value = done.value === items.value.length ? 'course' : 'lesson'
+  if (!current.value || saving.value) return
+  saving.value = true
+  saveFailed.value = false
+  const finishesCourse = done.value + 1 >= items.value.length
+  const ok = await progress.markDone(current.value.id)
+  saving.value = false
+  if (!ok) {
+    saveFailed.value = true
+    return
+  }
+  celebrate.value = finishesCourse ? 'course' : 'lesson'
   if (next.value) {
     await router.push({ name: 'lesson', params: { enrolmentId: props.enrolmentId, itemId: next.value.id } })
   }
@@ -232,14 +244,24 @@ async function markDone(): Promise<void> {
           <!-- On phones the lesson actions ride in a bar above the tab bar, so they're always within thumb reach. -->
           <Teleport to="body" :disabled="wide">
             <footer
-              class="glass-strong above-tabbar fixed inset-x-0 z-20 flex items-center gap-2 rounded-t-2xl px-3 py-2 lg:static lg:z-auto lg:flex-wrap lg:gap-3 lg:rounded-none lg:border-0 lg:border-t lg:border-border lg:bg-transparent lg:px-0 lg:pt-5 lg:pb-0 lg:shadow-none lg:backdrop-blur-none"
+              class="glass-strong above-tabbar fixed inset-x-0 z-20 flex items-center gap-2 rounded-t-2xl px-3 py-1.5 whitespace-nowrap lg:static lg:z-auto lg:flex-wrap lg:gap-3 lg:rounded-none lg:border-0 lg:border-t lg:border-border lg:bg-transparent lg:px-0 lg:pt-5 lg:pb-0 lg:shadow-none lg:backdrop-blur-none"
             >
               <RouterLink
                 v-if="previous"
                 :to="{ name: 'lesson', params: { enrolmentId, itemId: previous.id } }"
-                class="inline-flex min-h-11 items-center rounded-md px-3 text-primary underline"
+                class="inline-flex min-h-11 items-center rounded-md px-2 text-primary underline lg:px-3"
               >
-                {{ t('pages.lesson.previous') }}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  class="me-1 size-4 rtl:rotate-180"
+                >
+                  <path
+                    d="M12.7 4.3a1 1 0 0 1 0 1.4L8.4 10l4.3 4.3a1 1 0 0 1-1.4 1.4l-5-5a1 1 0 0 1 0-1.4l5-5a1 1 0 0 1 1.4 0Z"
+                  />
+                </svg>
+                {{ wide ? t('pages.lesson.previous') : t('pages.lesson.previousShort') }}
               </RouterLink>
               <span class="me-auto" />
               <p
@@ -249,8 +271,18 @@ async function markDone(): Promise<void> {
               >
                 {{ t('pages.lesson.done') }}
               </p>
-              <BaseButton v-else-if="current.access !== 'Locked' && enrolment.hasAccess" @click="markDone">
-                {{ next ? t('pages.lesson.markDoneNext') : t('pages.lesson.markDone') }}
+              <BaseButton
+                v-else-if="current.access !== 'Locked' && enrolment.hasAccess"
+                :loading="saving"
+                @click="markDone"
+              >
+                {{
+                  next
+                    ? wide
+                      ? t('pages.lesson.markDoneNext')
+                      : t('pages.lesson.markDoneNextShort')
+                    : t('pages.lesson.markDone')
+                }}
               </BaseButton>
               <RouterLink
                 v-if="next && (progress.isDone(current.id) || current.access === 'Locked')"
@@ -261,7 +293,12 @@ async function markDone(): Promise<void> {
               </RouterLink>
             </footer>
           </Teleport>
-          <p class="text-xs text-muted">{{ t('pages.lesson.demoNote') }}</p>
+          <FormAlert v-if="saveFailed" role="alert">{{ t('pages.lesson.saveFailed') }}</FormAlert>
+          <LessonNotes
+            v-if="current.access !== 'Locked' && lesson.data.value"
+            :enrolment-id="enrolmentId"
+            :item-id="current.id"
+          />
         </article>
       </div>
     </template>

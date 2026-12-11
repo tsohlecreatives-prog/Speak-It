@@ -47,7 +47,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         _respawner ??= await Respawner.CreateAsync(connection, new RespawnerOptions
         {
             DbAdapter = DbAdapter.Postgres,
-            SchemasToInclude = ["identity", "catalogue", "media", "enrolment"],
+            SchemasToInclude = ["identity", "catalogue", "media", "enrolment", "learning"],
             TablesToIgnore = ["country_rules", "roles", "tracks", "__ef_migrations_history"],
         });
         await _respawner.ResetAsync(connection);

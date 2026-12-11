@@ -15,7 +15,14 @@ public sealed class EmailOptions
     [Range(1, 65535)]
     public int SmtpPort { get; set; } = 1025;
 
+    /// <summary>STARTTLS (System.Net.Mail does not do implicit TLS, so use a STARTTLS port such as 587).</summary>
     public bool EnableSsl { get; set; }
+
+    /// <summary>SMTP user name. Leave empty for servers without sign-in (Mailpit). Set together with the password.</summary>
+    public string? SmtpUsername { get; set; }
+
+    /// <summary>SMTP password or provider API key. A secret: Fly secrets / user-secrets / Key Vault only.</summary>
+    public string? SmtpPassword { get; set; }
 
     [Required]
     [EmailAddress]
@@ -57,7 +64,26 @@ internal sealed class SmtpEmailSender(Microsoft.Extensions.Options.IOptions<Emai
         mail.To.Add(message.To);
         mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(message.HtmlBody, Encoding.UTF8, "text/html"));
 
-        using var client = new SmtpClient(settings.SmtpHost, settings.SmtpPort) { EnableSsl = settings.EnableSsl };
+        using var client = CreateClient(settings);
         await client.SendMailAsync(mail, cancellationToken);
     }
+
+    internal static SmtpClient CreateClient(EmailOptions settings)
+    {
+        var client = new SmtpClient(settings.SmtpHost, settings.SmtpPort) { EnableSsl = settings.EnableSsl };
+        if (HasCredentials(settings))
+        {
+            client.UseDefaultCredentials = false;
+            client.Credentials = new System.Net.NetworkCredential(settings.SmtpUsername, settings.SmtpPassword);
+        }
+
+        return client;
+    }
+
+    internal static bool HasCredentials(EmailOptions settings) =>
+        !string.IsNullOrEmpty(settings.SmtpUsername) && !string.IsNullOrEmpty(settings.SmtpPassword);
+
+    /// <summary>Only one of user name and password set is a configuration mistake: refuse to start.</summary>
+    internal static bool CredentialsComplete(EmailOptions settings) =>
+        string.IsNullOrEmpty(settings.SmtpUsername) == string.IsNullOrEmpty(settings.SmtpPassword);
 }

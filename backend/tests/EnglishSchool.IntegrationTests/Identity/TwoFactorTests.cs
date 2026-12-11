@@ -9,7 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace EnglishSchool.IntegrationTests.Identity;
 
-/// <summary>Two-factor sign-in for staff: set-up, the second sign-in step, recovery codes, lockout and the staff gate.</summary>
+/// <summary>Two-factor sign-in: staff set-up and gate, the second sign-in step, recovery codes, lockout, and the optional
+/// set-up for account holders (children refused, staff cannot turn it off).</summary>
 public sealed class TwoFactorTests(ApiFactory factory) : IAsyncLifetime
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -51,7 +52,7 @@ public sealed class TwoFactorTests(ApiFactory factory) : IAsyncLifetime
 
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IdentityModuleDbContext>();
-        (await db.Set<AuditEntry>().CountAsync(e => e.Action == "staff.two_factor_enabled", Ct)).ShouldBe(1);
+        (await db.Set<AuditEntry>().CountAsync(e => e.Action == "user.two_factor_enabled", Ct)).ShouldBe(1);
     }
 
     [Fact]
@@ -141,14 +142,98 @@ public sealed class TwoFactorTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Learners_cannot_use_two_factor_set_up_yet()
+    public async Task An_adult_can_turn_two_factor_on_and_must_then_use_it_to_sign_in()
     {
-        var learner = new ApiClient(factory.CreateClient());
-        var email = await TestUsers.ConfirmedAdultAsync(factory, learner);
-        await learner.PostAsync("/api/v1/auth/sign-in", new { email, password = TestUsers.Password, rememberMe = false });
+        var (learner, email, key) = await AdultWithTwoFactorAsync();
+        (await learner.Http.GetFromJsonAsync<JsonElement>("/api/v1/me", Ct)).GetProperty("user").GetProperty("twoFactorSession").GetBoolean().ShouldBeTrue();
+
+        var again = new ApiClient(factory.CreateClient());
+        var signIn = await again.PostAsync("/api/v1/auth/sign-in", new { email, password = TestUsers.Password, rememberMe = false });
+        (await signIn.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("twoFactorRequired").GetBoolean().ShouldBeTrue();
+        (await again.PostAsync("/api/v1/auth/sign-in/two-factor", new { code = "000000", rememberMe = false })).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await again.PostAsync("/api/v1/auth/sign-in/two-factor", new { code = Totp.Code(key), rememberMe = false })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Turning_it_off_needs_a_valid_code_and_then_the_password_alone_signs_in()
+    {
+        var (learner, email, key) = await AdultWithTwoFactorAsync();
+
+        var wrong = await learner.PostAsync("/api/v1/auth/two-factor/disable", new { code = "000000" });
+        wrong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await ApiClient.ProblemAsync(wrong)).GetProperty("code").GetString().ShouldBe("identity.two_factor_invalid");
+        (await learner.PostAsync("/api/v1/auth/two-factor/disable", new { })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        (await learner.PostAsync("/api/v1/auth/two-factor/disable", new { code = Totp.Code(key) })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         learner.ForgetAntiforgeryToken();
 
-        (await learner.Http.GetAsync("/api/v1/auth/two-factor", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await learner.Http.GetAsync("/api/v1/me", Ct)).StatusCode.ShouldBe(HttpStatusCode.OK); // still signed in
+        var status = await learner.Http.GetFromJsonAsync<JsonElement>("/api/v1/auth/two-factor", Ct);
+        status.GetProperty("enabled").GetBoolean().ShouldBeFalse();
+        status.GetProperty("sharedKey").GetString().ShouldNotBe(key); // new key next time (both lower-case groups)
+        (await learner.PostAsync("/api/v1/auth/two-factor/disable", new { code = Totp.Code(key) })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        var again = new ApiClient(factory.CreateClient());
+        var signIn = await again.PostAsync("/api/v1/auth/sign-in", new { email, password = TestUsers.Password, rememberMe = false });
+        (await signIn.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("twoFactorRequired").GetBoolean().ShouldBeFalse();
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<IdentityModuleDbContext>();
+        (await db.Set<AuditEntry>().CountAsync(e => e.Action == "user.two_factor_disabled", Ct)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_recovery_code_can_turn_it_off_and_old_codes_stop_working()
+    {
+        var (learner, email, _) = await AdultWithTwoFactorAsync();
+        var codes = await (await learner.PostAsync("/api/v1/auth/two-factor/recovery-codes", new { })).Content.ReadFromJsonAsync<JsonElement>(Ct);
+        learner.ForgetAntiforgeryToken();
+
+        (await learner.PostAsync("/api/v1/auth/two-factor/disable", new { recoveryCode = codes.GetProperty("recoveryCodes")[0].GetString() }))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        learner.ForgetAntiforgeryToken();
+
+        // Turn it on again with the new key: the old recovery codes must not sign in.
+        var key = (await learner.Http.GetFromJsonAsync<JsonElement>("/api/v1/auth/two-factor", Ct)).GetProperty("sharedKey").GetString()!;
+        (await learner.PostAsync("/api/v1/auth/two-factor/enable", new { code = Totp.Code(key) })).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var again = new ApiClient(factory.CreateClient());
+        await again.PostAsync("/api/v1/auth/sign-in", new { email, password = TestUsers.Password, rememberMe = false });
+        (await again.PostAsync("/api/v1/auth/sign-in/two-factor", new { recoveryCode = codes.GetProperty("recoveryCodes")[1].GetString(), rememberMe = false }))
+            .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Staff_cannot_turn_two_factor_off()
+    {
+        var (admin, _, key) = await TestStaff.SignedInAdminAsync(factory);
+
+        var response = await admin.PostAsync("/api/v1/auth/two-factor/disable", new { code = Totp.Code(key) });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ApiClient.ProblemAsync(response)).GetProperty("code").GetString().ShouldBe("identity.two_factor_required_for_staff");
+    }
+
+    [Fact]
+    public async Task Children_cannot_use_two_factor()
+    {
+        var guardian = new ApiClient(factory.CreateClient());
+        var guardianEmail = await TestUsers.ConfirmedGuardianAsync(factory, guardian);
+        var username = await TestUsers.ChildOfAsync(factory, guardianEmail);
+        var child = new ApiClient(factory.CreateClient());
+        (await child.PostAsync("/api/v1/auth/sign-in/child", new { username, pin = "482915" })).IsSuccessStatusCode.ShouldBeTrue();
+        child.ForgetAntiforgeryToken();
+
+        (await child.Http.GetAsync("/api/v1/auth/two-factor", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await child.PostAsync("/api/v1/auth/two-factor/enable", new { code = "123456" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Signed_out_visitors_cannot_reach_set_up()
+    {
+        var anonymous = new ApiClient(factory.CreateClient());
+
+        (await anonymous.Http.GetAsync("/api/v1/auth/two-factor", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -162,6 +247,20 @@ public sealed class TwoFactorTests(ApiFactory factory) : IAsyncLifetime
         (await signIn.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("twoFactorRequired").GetBoolean().ShouldBeTrue();
         (await client.PostAsync("/api/v1/auth/sign-in/two-factor", new { code = Totp.Code(DevelopmentSeeder.StaffAuthenticatorKey), rememberMe = false }))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    /// <summary>A signed-in adult who has just turned two-factor on (session upgraded).</summary>
+    private async Task<(ApiClient Client, string Email, string Key)> AdultWithTwoFactorAsync()
+    {
+        var learner = new ApiClient(factory.CreateClient());
+        var email = await TestUsers.ConfirmedAdultAsync(factory, learner);
+        await learner.PostAsync("/api/v1/auth/sign-in", new { email, password = TestUsers.Password, rememberMe = false });
+        learner.ForgetAntiforgeryToken();
+
+        var key = (await learner.Http.GetFromJsonAsync<JsonElement>("/api/v1/auth/two-factor", Ct)).GetProperty("sharedKey").GetString()!;
+        (await learner.PostAsync("/api/v1/auth/two-factor/enable", new { code = Totp.Code(key) })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        learner.ForgetAntiforgeryToken();
+        return (learner, email, key);
     }
 
     private async Task<(ApiClient Client, string Email)> AcceptedAdminAsync()

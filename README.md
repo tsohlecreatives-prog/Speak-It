@@ -195,7 +195,7 @@ user-secrets locally and Key Vault in Azure (Stage 1b).
 | Setting | Purpose |
 | --- | --- |
 | `ConnectionStrings:Database` | PostgreSQL connection |
-| `Email:*` | SMTP host and port, sender, and `AppBaseUrl` for links in emails |
+| `Email:*` | SMTP host, port, STARTTLS, optional `SmtpUsername` + `SmtpPassword` (set both or neither; the password is a secret), sender, and `AppBaseUrl` for links in emails |
 | `Identity:CurrentPrivacyPolicyVersion` | The policy version people must accept to sign up |
 | `RateLimiting:AuthPermitLimit`, `AuthWindowSeconds` | Per-IP limit on sign-in, registration and PIN endpoints |
 | `ForwardedHeaders:KnownProxies`, `KnownNetworks` | Proxies trusted to report the client IP |
@@ -205,3 +205,21 @@ user-secrets locally and Key Vault in Azure (Stage 1b).
 | `Media:Bunny:LibraryId`, `ApiKey`, `WebhookSecret` | Bunny Stream library; secrets, so user-secrets or Key Vault only |
 | `Media:UploadWindowMinutes`, `LocalEncodingSeconds`, `LocalStoragePath` | Upload ticket lifetime; local fake host settings |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Switches on OpenTelemetry export |
+
+## Client demo on Fly.io
+
+A throwaway demo deployment (ADR 0016), not production. It uses the root `Dockerfile` and `fly.toml`.
+
+```sh
+fly launch --no-deploy --copy-config --name speak-it --region jnb   # first time only: creates the app
+fly postgres create --name speak-it-db --region jnb                 # or any managed PostgreSQL (e.g. Supabase)
+fly secrets set ConnectionStrings__Database="Host=...;Port=5432;Database=...;Username=...;Password=...;SSL Mode=Require"
+fly deploy
+```
+
+- It runs as `ASPNETCORE_ENVIRONMENT=Demo`: migrations apply on start and the demo users and courses above are seeded.
+- One machine stays on all the time (trial timers and the outbox run in the app). Don't scale it to two.
+- A redeploy signs everyone out, and uploaded videos are lost on redeploy.
+- Email goes through Brevo's SMTP relay (settings in `fly.toml`), sending as one verified sender address until there is a
+  domain. The SMTP key is a secret: `fly secrets set Email__SmtpPassword=...`. Mail from a Gmail address sent by
+  Brevo may land in spam; move to a verified domain before real use.

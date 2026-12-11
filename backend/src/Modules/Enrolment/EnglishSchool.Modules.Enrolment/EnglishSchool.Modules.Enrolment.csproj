@@ -22,6 +22,7 @@
     <ProjectReference Include="..\EnglishSchool.Modules.Enrolment.Contracts\EnglishSchool.Modules.Enrolment.Contracts.csproj" />
     <ProjectReference Include="..\..\Catalogue\EnglishSchool.Modules.Catalogue.Contracts\EnglishSchool.Modules.Catalogue.Contracts.csproj" />
     <ProjectReference Include="..\..\Identity\EnglishSchool.Modules.Identity.Contracts\EnglishSchool.Modules.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\Learning\EnglishSchool.Modules.Learning.Contracts\EnglishSchool.Modules.Learning.Contracts.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\EnglishSchool.SharedKernel\EnglishSchool.SharedKernel.csproj" />
   </ItemGroup>
 

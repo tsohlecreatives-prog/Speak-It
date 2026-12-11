@@ -37,7 +37,13 @@ const sparks = Array.from({ length: 12 }, (_, i) => ({
 
 <template>
   <p class="sr-only" role="status">
-    {{ kind === 'course' ? t('pages.lesson.celebrate.course') : kind === 'lesson' ? t('pages.lesson.celebrate.lesson') : '' }}
+    {{
+      kind === 'course'
+        ? t('pages.lesson.celebrate.course')
+        : kind === 'lesson'
+          ? t('pages.lesson.celebrate.lesson')
+          : ''
+    }}
   </p>
 
   <Transition
@@ -69,7 +75,9 @@ const sparks = Array.from({ length: 12 }, (_, i) => ({
             />
           </svg>
         </span>
-        <span class="glass-strong absolute top-full mt-4 rounded-full px-4 py-1.5 font-semibold whitespace-nowrap text-text">
+        <span
+          class="glass-strong absolute top-full mt-4 rounded-full px-4 py-1.5 font-semibold whitespace-nowrap text-text"
+        >
           {{ t('pages.lesson.celebrate.lessonShort') }}
         </span>
       </div>
@@ -85,7 +93,9 @@ const sparks = Array.from({ length: 12 }, (_, i) => ({
           class="celebrate-spark absolute size-3 rounded-full"
           :style="{ '--angle': spark.angle, background: spark.colour }"
         />
-        <span class="celebrate-pop grid size-20 place-items-center rounded-full bg-warm-fill text-slate-900 shadow-glow-accent">
+        <span
+          class="celebrate-pop grid size-20 place-items-center rounded-full bg-warm-fill text-slate-900 shadow-glow-accent"
+        >
           <svg viewBox="0 0 24 24" fill="currentColor" class="size-10">
             <path
               d="M7 3h10v2h3a1 1 0 0 1 1 1v2a5 5 0 0 1-4.6 5A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 7.6 13 5 5 0 0 1 3 8V6a1 1 0 0 1 1-1h3V3Zm0 4H5v1a3 3 0 0 0 2 2.8V7Zm10 0v3.8A3 3 0 0 0 19 8V7h-2Z"

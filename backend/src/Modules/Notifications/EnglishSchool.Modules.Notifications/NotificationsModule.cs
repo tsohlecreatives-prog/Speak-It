@@ -33,6 +33,7 @@ public static class NotificationsModuleExtensions
         services.AddOptions<EmailOptions>()
             .Bind(configuration.GetSection(EmailOptions.Section))
             .ValidateDataAnnotations()
+            .Validate(SmtpEmailSender.CredentialsComplete, "Email:SmtpUsername and Email:SmtpPassword must be set together.")
             .ValidateOnStart();
 
         services.TryAddSingleton<IEmailSender, SmtpEmailSender>();

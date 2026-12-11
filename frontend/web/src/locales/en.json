@@ -14,7 +14,8 @@
     "account": "Account",
     "accountMenu": "Open account menu",
     "tabNavigation": "Sections",
-    "footer": "{name} · Learn English at your own pace"
+    "footer": "{name} · Learn English at your own pace",
+    "security": "Sign-in security"
   },
   "designSystem": {
     "title": "Design system",
@@ -262,9 +263,9 @@
       "submitting": "Setting your password…"
     },
     "twoFactorSetup": {
-      "title": "Set up two-step sign-in",
+      "title": "Two-step sign-in",
       "intro": "Staff accounts need a second step when signing in. It keeps learners, and especially children, safe if your password is ever stolen.",
-      "step1": "Install an authenticator app on your phone, such as Microsoft Authenticator, Google Authenticator or 2FAS.",
+      "step1": "Install an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or 2FAS.",
       "step2": "In the app, add an account and scan this QR code.",
       "qrAlt": "QR code for your authenticator app",
       "keyInstead": "Can't scan it? Choose to enter a key instead, pick \"time-based\", and type this key:",
@@ -277,7 +278,16 @@
       "download": "Download the codes",
       "saved": "I have saved my recovery codes",
       "continue": "Continue",
-      "alreadyOn": "Two-step sign-in is already on for your account."
+      "alreadyOn": "Two-step sign-in is already on for your account.",
+      "introOptional": "Add a second step when you sign in: a 6-digit code from an app on your phone, such as Google Authenticator. Then nobody can sign in with your password alone.",
+      "codesLeft": "You have no recovery codes left. | You have one recovery code left. | You have {count} recovery codes left.",
+      "newCodes": "Make new recovery codes",
+      "staffKeep": "Staff accounts must keep two-step sign-in on.",
+      "offTitle": "Turn off two-step sign-in",
+      "offBody": "To turn it off, enter the 6-digit code from your app, or one of your recovery codes.",
+      "offCode": "Code from your app, or a recovery code",
+      "offSubmit": "Turn off two-step sign-in",
+      "turnedOff": "Two-step sign-in is off. You can turn it on again at any time."
     },
     "admin": {
       "versionNumber": "Version {number}",
@@ -541,7 +551,6 @@
       "videoSoon": "The video player is being connected and will be ready in the next update.",
       "activitySoon": "{type} activities arrive in a later update. You can mark this one as done for now.",
       "accessEnded": "Your free trial has ended. You can still see the outline, and your progress is kept.",
-      "demoNote": "Progress is saved on this device for now.",
       "position": "Lesson {n} of {total}",
       "celebrate": {
         "lesson": "Well done! Lesson complete.",
@@ -551,6 +560,25 @@
         "courseBody": "Every lesson is done. That is real progress. Keep going with another course.",
         "stay": "Stay here",
         "findNext": "Find your next course"
+      },
+      "previousShort": "Back",
+      "markDoneNextShort": "Done, next",
+      "saveFailed": "We couldn't save that. Check your connection and try again.",
+      "notes": {
+        "heading": "My notes",
+        "hint": "Only you and your parent or guardian can see your notes.",
+        "guardianHint": "Your child's notes on this lesson. You can read them but not change them.",
+        "none": "No notes yet. Write a word or idea you want to remember.",
+        "noneGuardian": "Your child hasn't written any notes on this lesson.",
+        "newLabel": "New note",
+        "add": "Save note",
+        "editLabel": "Edit note",
+        "edit": "Edit",
+        "delete": "Delete",
+        "save": "Save",
+        "cancel": "Cancel",
+        "confirmDelete": "Delete this note?",
+        "loadFailed": "We couldn't load your notes. Try again later."
       }
     }
   },
@@ -676,6 +704,14 @@
       "item_locked": "This lesson isn't open yet.",
       "learner_required": "Choose who the trial is for.",
       "course_required": "Choose a course."
+    },
+    "learning": {
+      "item_not_found": "We couldn't find that lesson.",
+      "item_locked": "This lesson isn't open yet.",
+      "note_required": "Write something first.",
+      "note_too_long": "A note can be up to 2,000 characters.",
+      "notes_read_only": "Only the learner can write or change their notes.",
+      "note_not_found": "We couldn't find that note."
     }
   }
 }
